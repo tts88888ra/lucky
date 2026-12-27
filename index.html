@@ -206,15 +206,16 @@
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 14px;
+      gap: 12px;
       z-index: 25;
       align-items: center;
+      white-space: nowrap;
     }
 
     button {
       border: none;
       border-radius: 999px;
-      padding: 14px 28px;
+      padding: 14px 26px;
       font-size: 18px;
       font-weight: 700;
       cursor: pointer;
@@ -226,7 +227,7 @@
     }
 
     button:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -234,7 +235,13 @@
       background: linear-gradient(135deg, #ffe082, #d4a017);
       color: #231700;
       box-shadow: 0 8px 24px rgba(212, 160, 23, 0.45);
-      min-width: 220px;
+      min-width: 210px;
+    }
+
+    .btn-redraw {
+      background: linear-gradient(135deg, #ff9e80, #e64a19);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(230, 74, 25, 0.42);
     }
 
     .btn-secondary {
@@ -407,6 +414,7 @@
     <!-- 하단 컨트롤 -->
     <div class="hud-bottom">
       <button id="drawBtn" class="btn-primary">추첨 시작 (Space)</button>
+      <button id="redrawBtn" class="btn-redraw hidden">재추첨 (당첨자 없음)</button>
       <button id="settingsBtn" class="btn-secondary">상품 · 설정</button>
       <button id="fullscreenBtn" class="btn-secondary">전체화면</button>
     </div>
@@ -457,7 +465,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "wedding_lucky_draw_v3";
+    const STORAGE_KEY = "wedding_lucky_draw_v4";
 
     const VIDEO_FILES = {
       bride: "./bride.mp4",
@@ -486,6 +494,7 @@
     const winnerNumber = document.getElementById("winnerNumber");
     const winnerTurnLabel = document.getElementById("winnerTurnLabel");
     const drawBtn = document.getElementById("drawBtn");
+    const redrawBtn = document.getElementById("redrawBtn");
     const settingsBtn = document.getElementById("settingsBtn");
     const fullscreenBtn = document.getElementById("fullscreenBtn");
     const settingsModal = document.getElementById("settingsModal");
@@ -571,6 +580,13 @@
         currentPrizeText.textContent = "모든 상품 소진";
       }
 
+      // 방금 추첨한 내역이 있으면 재추첨 버튼 표시
+      if (state.drawn.length > 0 && !isDrawing) {
+        redrawBtn.classList.remove("hidden");
+      } else if (state.drawn.length === 0) {
+        redrawBtn.classList.add("hidden");
+      }
+
       if (state.prizes.length === 0) {
         prizeListBox.textContent = "등록된 상품이 없습니다. (상품 없이 번호만 추첨 가능)";
       } else {
@@ -603,28 +619,40 @@
       winnerOverlay.classList.remove("show");
     }
 
-    function startDraw() {
+    function startDraw(forcedTurn = null, forcedPrizeName = null) {
       if (isDrawing) return;
       if (state.pool.length === 0) {
         alert("남은 일련번호가 없습니다. 왼쪽 입력창에 번호 범위를 입력하고 [적용]을 눌러주세요.");
         return;
       }
 
-      const activePrize = getNextPrize();
       let prizeName = "";
-      if (state.prizes.length > 0 && !activePrize) {
-        const proceed = confirm("모든 상품이 소진되었습니다. 상품 없이 번호만 계속 추첨할까요?");
-        if (!proceed) return;
-      } else if (activePrize) {
-        prizeName = activePrize.name;
-        activePrize.remain -= 1;
+      if (forcedPrizeName !== null) {
+        // 재추첨인 경우: 기존 상품명 유지 (수량은 직전에 복구됨)
+        if (forcedPrizeName) {
+          const targetPrize = state.prizes.find(p => p.name === forcedPrizeName);
+          if (targetPrize && targetPrize.remain > 0) {
+            targetPrize.remain -= 1;
+          }
+          prizeName = forcedPrizeName;
+        }
+      } else {
+        const activePrize = getNextPrize();
+        if (state.prizes.length > 0 && !activePrize) {
+          const proceed = confirm("모든 상품이 소진되었습니다. 상품 없이 번호만 계속 추첨할까요?");
+          if (!proceed) return;
+        } else if (activePrize) {
+          prizeName = activePrize.name;
+          activePrize.remain -= 1;
+        }
       }
 
       isDrawing = true;
       drawBtn.disabled = true;
+      redrawBtn.disabled = true;
       hideWinner();
 
-      const currentTurn = state.nextTurn;
+      const currentTurn = forcedTurn || state.nextTurn;
       const randomIndex = Math.floor(Math.random() * state.pool.length);
       const pickedNumber = state.pool.splice(randomIndex, 1)[0];
 
@@ -648,9 +676,35 @@
       });
     }
 
+    // 직전 추첨 무효 처리(해당 상품 수량 복구) 후 같은 상품·같은 추첨자로 즉시 재추첨
+    function redrawLast() {
+      if (isDrawing || state.drawn.length === 0) return;
+      if (state.pool.length === 0) {
+        alert("남은 일련번호가 없어 재추첨할 수 없습니다.");
+        return;
+      }
+
+      const last = state.drawn.pop();
+
+      // 직전 추첨에 배정됐던 상품 수량 1개 복구
+      if (last.prize) {
+        const prizeObj = state.prizes.find(p => p.name === last.prize);
+        if (prizeObj) {
+          prizeObj.remain = Math.min(prizeObj.total, prizeObj.remain + 1);
+        }
+      }
+
+      // 같은 추첨자(신부/신랑)가 같은 상품으로 바로 재추첨
+      state.nextTurn = last.by;
+      saveState();
+      updateUI();
+      startDraw(last.by, last.prize || "");
+    }
+
     function finishDraw() {
       isDrawing = false;
       drawBtn.disabled = false;
+      redrawBtn.disabled = false;
       updateUI();
     }
 
@@ -689,7 +743,8 @@
     }
 
     // 버튼 이벤트
-    drawBtn.addEventListener("click", startDraw);
+    drawBtn.addEventListener("click", () => startDraw());
+    redrawBtn.addEventListener("click", redrawLast);
 
     settingsBtn.addEventListener("click", () => {
       updateUI();
