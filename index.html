@@ -92,6 +92,60 @@
       color: var(--gold-2);
     }
 
+    /* 왼쪽 상단: 빠른 일련번호 범위 입력 패널 */
+    .quick-input-panel {
+      position: absolute;
+      top: 86px;
+      left: 32px;
+      z-index: 22;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 220, 130, 0.45);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 310px;
+    }
+
+    .quick-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .quick-input-panel input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      background: rgba(20, 20, 28, 0.9);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .quick-input-panel input[type="text"]:focus {
+      border-color: var(--gold-2);
+    }
+
+    .quick-input-example {
+      font-size: 12px;
+      color: #ffe9a8;
+      opacity: 0.85;
+      padding-left: 2px;
+    }
+
+    /* 오른쪽 상단: 상품 표시 패널 */
+    .prize-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
     /* 동그라미 없이 숫자만 확대되는 당첨 오버레이 */
     .winner-overlay {
       position: absolute;
@@ -193,6 +247,7 @@
     .btn-sm {
       padding: 8px 16px;
       font-size: 14px;
+      white-space: nowrap;
     }
 
     /* 설정 모달 */
@@ -245,18 +300,6 @@
       font-size: 13px;
       color: #ccc;
       line-height: 1.5;
-    }
-
-    .modal textarea {
-      width: 100%;
-      height: 110px;
-      background: #1a1a24;
-      color: #fff;
-      border: 1px solid #444;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
-      resize: vertical;
     }
 
     .row {
@@ -327,17 +370,31 @@
 
     <!-- 상단 HUD -->
     <div class="hud-top">
+      <!-- 왼쪽 상단: 다음 추첨자만 표시 -->
       <div class="hud-group">
         <div class="badge">
           다음 추첨: <strong id="turnText">신부</strong>
+        </div>
+      </div>
+
+      <!-- 오른쪽 상단: 상품 및 남은/당첨 현황 -->
+      <div class="prize-panel">
+        <div class="badge">
+          남은 번호: <strong id="remainCount">0</strong>개 · 당첨: <strong id="drawnCount">0</strong>개
         </div>
         <div id="currentPrizeBadge" class="badge">
           상품: <strong id="currentPrizeText">미설정</strong>
         </div>
       </div>
-      <div class="badge">
-        남은 번호: <strong id="remainCount">0</strong>개 · 당첨: <strong id="drawnCount">0</strong>개
+    </div>
+
+    <!-- 왼쪽: 바로 입력하는 일련번호 범위 칸 -->
+    <div class="quick-input-panel">
+      <div class="quick-input-row">
+        <input id="ticketInput" type="text" placeholder="일련번호 범위 입력" />
+        <button id="applyReplaceBtn" class="btn-secondary btn-sm">적용</button>
       </div>
+      <div class="quick-input-example">ex) 5210-5430, 5620-5790</div>
     </div>
 
     <!-- 동그라미 없는 순수 숫자 확대 오버레이 -->
@@ -350,27 +407,20 @@
     <!-- 하단 컨트롤 -->
     <div class="hud-bottom">
       <button id="drawBtn" class="btn-primary">추첨 시작 (Space)</button>
-      <button id="settingsBtn" class="btn-secondary">번호·상품 관리</button>
+      <button id="settingsBtn" class="btn-secondary">상품 · 설정</button>
       <button id="fullscreenBtn" class="btn-secondary">전체화면</button>
     </div>
 
     <!-- 설정 모달 -->
     <div id="settingsModal" class="modal-backdrop hidden">
       <div class="modal">
-        <h2>번호 · 상품 관리 및 설정</h2>
+        <h2>상품 · 설정 및 당첨 내역</h2>
 
-        <!-- 1. 일련번호 관리 -->
+        <!-- 1. 타이밍 설정 -->
         <div class="section-box">
-          <h3>1. 식권 일련번호 (범위·개별 혼합 가능)</h3>
-          <p class="desc">
-            예시: <b>5200-5400, 5501, 5600~5610</b> (하이픈 <code>-</code> 또는 물결표 <code>~</code>로 범위 입력 가능)<br />
-            쉼표, 공백, 줄바꿈으로 구분하며 중복 번호는 자동 제외됩니다.
-          </p>
-          <textarea id="ticketInput" placeholder="예: 5200-5400, 5501, 5505&#10;5600~5620"></textarea>
+          <h3>1. 오버레이 표시 타이밍</h3>
           <div class="row">
-            <button id="applyReplaceBtn" class="btn-secondary btn-sm">목록 새로 적용</button>
-            <button id="applyAddBtn" class="btn-secondary btn-sm">기존 목록에 추가</button>
-            <label style="margin-left: auto;">
+            <label>
               번호 표시 타이밍(초):
               <input id="revealDelayInput" type="number" min="0" max="30" step="0.5" value="4.5" />
             </label>
@@ -407,7 +457,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "wedding_lucky_draw_v2";
+    const STORAGE_KEY = "wedding_lucky_draw_v3";
 
     const VIDEO_FILES = {
       bride: "./bride.mp4",
@@ -443,7 +493,6 @@
     const ticketInput = document.getElementById("ticketInput");
     const revealDelayInput = document.getElementById("revealDelayInput");
     const applyReplaceBtn = document.getElementById("applyReplaceBtn");
-    const applyAddBtn = document.getElementById("applyAddBtn");
     const prizeFileInput = document.getElementById("prizeFileInput");
     const reloadPrizesBtn = document.getElementById("reloadPrizesBtn");
     const clearPrizesBtn = document.getElementById("clearPrizesBtn");
@@ -463,7 +512,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    // 범위(5200-5400, 5200~5400) + 개별 번호 파싱
+    // 범위(5210-5430, 5620~5790) + 개별 번호 파싱
     function parseNumbersWithRanges(text) {
       const tokens = text.split(/[\s,;\n]+/).map(t => t.trim()).filter(Boolean);
       const result = new Set();
@@ -474,7 +523,6 @@
           let start = parseInt(rangeMatch[1], 10);
           let end = parseInt(rangeMatch[2], 10);
           if (start > end) [start, end] = [end, start];
-          // 과도한 입력 방지(최대 20,000개)
           if (end - start > 20000) continue;
           for (let i = start; i <= end; i++) {
             result.add(String(i));
@@ -558,7 +606,7 @@
     function startDraw() {
       if (isDrawing) return;
       if (state.pool.length === 0) {
-        alert("남은 일련번호가 없습니다. [번호·상품 관리]에서 번호를 입력해 주세요.");
+        alert("남은 일련번호가 없습니다. 왼쪽 입력창에 번호 범위를 입력하고 [적용]을 눌러주세요.");
         return;
       }
 
@@ -663,20 +711,11 @@
       alert(`총 ${state.pool.length}개의 번호가 적용되었습니다.`);
     });
 
-    applyAddBtn.addEventListener("click", () => {
-      const nums = parseNumbersWithRanges(ticketInput.value);
-      const existing = new Set([...state.pool, ...state.drawn.map(d => d.number)]);
-      let added = 0;
-      nums.forEach(n => {
-        if (!existing.has(n)) {
-          state.pool.push(n);
-          existing.add(n);
-          added++;
-        }
-      });
-      saveState();
-      updateUI();
-      alert(`${added}개의 새 번호가 추가되었습니다.`);
+    ticketInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyReplaceBtn.click();
+      }
     });
 
     prizeFileInput.addEventListener("change", (e) => {
@@ -728,7 +767,7 @@
     });
 
     window.addEventListener("keydown", (e) => {
-      if (e.code === "Space" && settingsModal.classList.contains("hidden")) {
+      if (e.code === "Space" && document.activeElement !== ticketInput && settingsModal.classList.contains("hidden")) {
         e.preventDefault();
         startDraw();
       }
