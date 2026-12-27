@@ -377,15 +377,16 @@
           </div>
         </div>
 
-        <!-- 2. 상품 목록 파일 업로드 -->
+        <!-- 2. 상품 목록 (GitHub 자동 로드 + 수동 업로드 백업) -->
         <div class="section-box">
-          <h3>2. 상품 목록 파일 업로드 (CSV / TXT)</h3>
+          <h3>2. 상품 목록 (GitHub prizes.txt 자동 로드 / 파일 업로드)</h3>
           <p class="desc">
-            파일 형식: 한 줄에 <b>상품명,수량</b> (예: <code>1등 에어팟,1</code> / <code>2등 백화점 상품권 10만원,3</code>)<br />
-            엑셀에서 만든 경우 <b>CSV UTF-8 (쉼표로 분리)</b>로 저장해 업로드하세요.
+            같은 폴더의 <b>prizes.txt</b>를 페이지가 열릴 때 자동으로 불러옵니다.<br />
+            형식: 한 줄에 <b>상품명,수량</b> (예: <code>1등 에어팟,1</code> / <code>2등 백화점 상품권 10만원,3</code>)
           </p>
           <div class="row">
             <input id="prizeFileInput" type="file" accept=".csv,.txt" />
+            <button id="reloadPrizesBtn" class="btn-secondary btn-sm">prizes.txt 다시 불러오기</button>
             <button id="clearPrizesBtn" class="btn-secondary btn-sm">상품 초기화</button>
           </div>
           <div id="prizeListBox" class="prize-list">등록된 상품이 없습니다. (상품 없이 번호만 추첨 가능)</div>
@@ -444,6 +445,7 @@
     const applyReplaceBtn = document.getElementById("applyReplaceBtn");
     const applyAddBtn = document.getElementById("applyAddBtn");
     const prizeFileInput = document.getElementById("prizeFileInput");
+    const reloadPrizesBtn = document.getElementById("reloadPrizesBtn");
     const clearPrizesBtn = document.getElementById("clearPrizesBtn");
     const prizeListBox = document.getElementById("prizeListBox");
     const resetDrawBtn = document.getElementById("resetDrawBtn");
@@ -490,11 +492,9 @@
       const list = [];
 
       for (const line of lines) {
-        // 쉼표 또는 탭 기준 분리
         const parts = line.split(/[,\t]/).map(p => p.trim());
         const name = parts[0];
         if (!name) continue;
-        // 헤더 줄 건너뛰기
         if (name === "상품명" || name.toLowerCase() === "prize") continue;
 
         const qty = parseInt(parts[1], 10);
@@ -614,6 +614,32 @@
       finishDraw();
     });
 
+    // GitHub 같은 폴더의 prizes.txt 자동 로드
+    async function loadPrizesFromRepo(force = false) {
+      if (!force && state.prizes && state.prizes.length > 0) return;
+
+      try {
+        const res = await fetch("./prizes.txt", { cache: "no-store" });
+        if (!res.ok) {
+          if (force) alert("prizes.txt 파일을 찾지 못했습니다.");
+          return;
+        }
+        const text = await res.text();
+        const parsed = parsePrizeFile(text);
+        if (parsed.length > 0) {
+          state.prizes = parsed;
+          saveState();
+          updateUI();
+          if (force) alert(`prizes.txt에서 상품 ${parsed.length}종을 불러왔습니다.`);
+        } else if (force) {
+          alert("prizes.txt 내용을 읽지 못했습니다. '상품명,수량' 형식인지 확인해 주세요.");
+        }
+      } catch (e) {
+        console.log("prizes.txt 자동 로드 생략:", e);
+        if (force) alert("로컬 파일(file://) 환경에서는 자동 로드가 제한됩니다. 직접 파일을 선택해 업로드해 주세요.");
+      }
+    }
+
     // 버튼 이벤트
     drawBtn.addEventListener("click", startDraw);
 
@@ -672,6 +698,10 @@
       e.target.value = "";
     });
 
+    reloadPrizesBtn.addEventListener("click", () => {
+      loadPrizesFromRepo(true);
+    });
+
     clearPrizesBtn.addEventListener("click", () => {
       state.prizes = [];
       saveState();
@@ -704,8 +734,10 @@
       }
     });
 
+    // 초기화
     videoEl.src = VIDEO_FILES.bride;
     updateUI();
+    loadPrizesFromRepo(false);
   </script>
 </body>
 </html>
