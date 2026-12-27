@@ -92,52 +92,6 @@
       color: var(--gold-2);
     }
 
-    /* 왼쪽 상단: 빠른 일련번호 범위 입력 패널 */
-    .quick-input-panel {
-      position: absolute;
-      top: 86px;
-      left: 32px;
-      z-index: 22;
-      background: rgba(0, 0, 0, 0.62);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 220, 130, 0.45);
-      border-radius: 16px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      width: 310px;
-    }
-
-    .quick-input-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .quick-input-panel input[type="text"] {
-      flex: 1;
-      min-width: 0;
-      background: rgba(20, 20, 28, 0.9);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 15px;
-      outline: none;
-    }
-
-    .quick-input-panel input[type="text"]:focus {
-      border-color: var(--gold-2);
-    }
-
-    .quick-input-example {
-      font-size: 12px;
-      color: #ffe9a8;
-      opacity: 0.85;
-      padding-left: 2px;
-    }
-
     /* 오른쪽 상단: 상품 표시 패널 */
     .prize-panel {
       display: flex;
@@ -322,6 +276,7 @@
     }
 
     .row input[type="number"],
+    .row input[type="text"],
     .row select {
       padding: 6px 10px;
       border-radius: 8px;
@@ -333,6 +288,11 @@
 
     .row input[type="number"] {
       width: 84px;
+    }
+
+    .row input[type="text"] {
+      flex: 1;
+      min-width: 220px;
     }
 
     .row input[type="file"] {
@@ -395,15 +355,6 @@
       </div>
     </div>
 
-    <!-- 왼쪽: 바로 입력하는 일련번호 범위 칸 -->
-    <div class="quick-input-panel">
-      <div class="quick-input-row">
-        <input id="ticketInput" type="text" placeholder="일련번호 범위 입력" />
-        <button id="applyReplaceBtn" class="btn-secondary btn-sm">적용</button>
-      </div>
-      <div class="quick-input-example">ex) 5210-5430, 5620-5790</div>
-    </div>
-
     <!-- 동그라미 없는 순수 숫자 확대 오버레이 -->
     <div id="winnerOverlay" class="winner-overlay">
       <div id="winnerPrizeLabel" class="winner-prize"></div>
@@ -435,9 +386,26 @@
           </div>
         </div>
 
-        <!-- 2. 상품 목록 (GitHub 자동 로드 + 수동 업로드 백업) -->
+        <!-- 2. 일련번호 목록 (GitHub tickets.txt 자동 로드 + 비상용 수동 입력/업로드) -->
         <div class="section-box">
-          <h3>2. 상품 목록 (GitHub prizes.txt 자동 로드 / 파일 업로드)</h3>
+          <h3>2. 식권 일련번호 (GitHub tickets.txt 자동 로드)</h3>
+          <p class="desc">
+            같은 폴더의 <b>tickets.txt</b>를 페이지가 열릴 때 자동으로 불러옵니다.<br />
+            형식: <code>5210-5430, 5620-5790</code> 처럼 범위(<code>-</code>, <code>~</code>)나 개별 숫자를 자유롭게 작성하세요.
+          </p>
+          <div class="row">
+            <button id="reloadTicketsBtn" class="btn-secondary btn-sm">tickets.txt 다시 불러오기</button>
+            <input id="ticketFileInput" type="file" accept=".txt,.csv" />
+          </div>
+          <div class="row">
+            <input id="ticketInput" type="text" placeholder="비상용 직접 입력 (ex: 5210-5430, 5620-5790)" />
+            <button id="applyReplaceBtn" class="btn-secondary btn-sm">적용</button>
+          </div>
+        </div>
+
+        <!-- 3. 상품 목록 (GitHub prizes.txt 자동 로드 + 수동 업로드 백업) -->
+        <div class="section-box">
+          <h3>3. 상품 목록 (GitHub prizes.txt 자동 로드 / 파일 업로드)</h3>
           <p class="desc">
             같은 폴더의 <b>prizes.txt</b>를 페이지가 열릴 때 자동으로 불러옵니다.<br />
             형식: 한 줄에 <b>상품명,수량</b> (예: <code>1등 에어팟,1</code> / <code>2등 백화점 상품권 10만원,3</code>)
@@ -450,9 +418,9 @@
           <div id="prizeListBox" class="prize-list">등록된 상품이 없습니다. (상품 없이 번호만 추첨 가능)</div>
         </div>
 
-        <!-- 3. 당첨 내역 -->
+        <!-- 4. 당첨 내역 -->
         <div class="section-box">
-          <h3>3. 당첨 내역 (중복 자동 제외)</h3>
+          <h3>4. 당첨 내역 (중복 자동 제외)</h3>
           <div id="historyBox" class="history-box">아직 당첨된 번호가 없습니다.</div>
         </div>
 
@@ -465,7 +433,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "wedding_lucky_draw_v4";
+    const STORAGE_KEY = "wedding_lucky_draw_v5";
 
     const VIDEO_FILES = {
       bride: "./bride.mp4",
@@ -500,6 +468,8 @@
     const settingsModal = document.getElementById("settingsModal");
     const closeModalBtn = document.getElementById("closeModalBtn");
     const ticketInput = document.getElementById("ticketInput");
+    const ticketFileInput = document.getElementById("ticketFileInput");
+    const reloadTicketsBtn = document.getElementById("reloadTicketsBtn");
     const revealDelayInput = document.getElementById("revealDelayInput");
     const applyReplaceBtn = document.getElementById("applyReplaceBtn");
     const prizeFileInput = document.getElementById("prizeFileInput");
@@ -523,7 +493,7 @@
 
     // 범위(5210-5430, 5620~5790) + 개별 번호 파싱
     function parseNumbersWithRanges(text) {
-      const tokens = text.split(/[\s,;\n]+/).map(t => t.trim()).filter(Boolean);
+      const tokens = text.replace(/^\uFEFF/, "").split(/[\s,;\n\r]+/).map(t => t.trim()).filter(Boolean);
       const result = new Set();
 
       for (const token of tokens) {
@@ -622,13 +592,12 @@
     function startDraw(forcedTurn = null, forcedPrizeName = null) {
       if (isDrawing) return;
       if (state.pool.length === 0) {
-        alert("남은 일련번호가 없습니다. 왼쪽 입력창에 번호 범위를 입력하고 [적용]을 눌러주세요.");
+        alert("남은 일련번호가 없습니다. tickets.txt를 확인하거나 [상품 · 설정]에서 번호를 불러와 주세요.");
         return;
       }
 
       let prizeName = "";
       if (forcedPrizeName !== null) {
-        // 재추첨인 경우: 기존 상품명 유지 (수량은 직전에 복구됨)
         if (forcedPrizeName) {
           const targetPrize = state.prizes.find(p => p.name === forcedPrizeName);
           if (targetPrize && targetPrize.remain > 0) {
@@ -686,7 +655,6 @@
 
       const last = state.drawn.pop();
 
-      // 직전 추첨에 배정됐던 상품 수량 1개 복구
       if (last.prize) {
         const prizeObj = state.prizes.find(p => p.name === last.prize);
         if (prizeObj) {
@@ -694,7 +662,6 @@
         }
       }
 
-      // 같은 추첨자(신부/신랑)가 같은 상품으로 바로 재추첨
       state.nextTurn = last.by;
       saveState();
       updateUI();
@@ -715,6 +682,33 @@
       }
       finishDraw();
     });
+
+    // GitHub 같은 폴더의 tickets.txt 자동 로드
+    async function loadTicketsFromRepo(force = false) {
+      if (!force && (state.pool.length > 0 || state.drawn.length > 0)) return;
+
+      try {
+        const res = await fetch("./tickets.txt", { cache: "no-store" });
+        if (!res.ok) {
+          if (force) alert("tickets.txt 파일을 찾지 못했습니다.");
+          return;
+        }
+        const text = await res.text();
+        const nums = parseNumbersWithRanges(text);
+        if (nums.length > 0) {
+          const drawnSet = new Set(state.drawn.map(d => d.number));
+          state.pool = nums.filter(n => !drawnSet.has(n));
+          saveState();
+          updateUI();
+          if (force) alert(`tickets.txt에서 총 ${state.pool.length}개의 번호를 불러왔습니다.`);
+        } else if (force) {
+          alert("tickets.txt에서 유효한 숫자 또는 범위를 읽지 못했습니다.");
+        }
+      } catch (e) {
+        console.log("tickets.txt 자동 로드 생략:", e);
+        if (force) alert("로컬 파일(file://) 환경에서는 자동 로드가 제한됩니다. 직접 파일을 선택하거나 입력해 주세요.");
+      }
+    }
 
     // GitHub 같은 폴더의 prizes.txt 자동 로드
     async function loadPrizesFromRepo(force = false) {
@@ -755,6 +749,30 @@
       state.revealDelay = Number(revealDelayInput.value) || 4.5;
       saveState();
       settingsModal.classList.add("hidden");
+    });
+
+    reloadTicketsBtn.addEventListener("click", () => {
+      loadTicketsFromRepo(true);
+    });
+
+    ticketFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const nums = parseNumbersWithRanges(String(ev.target?.result || ""));
+        if (nums.length === 0) {
+          alert("파일에서 유효한 번호를 읽지 못했습니다.");
+          return;
+        }
+        const drawnSet = new Set(state.drawn.map(d => d.number));
+        state.pool = nums.filter(n => !drawnSet.has(n));
+        saveState();
+        updateUI();
+        alert(`총 ${state.pool.length}개의 번호가 적용되었습니다.`);
+      };
+      reader.readAsText(file, "UTF-8");
+      e.target.value = "";
     });
 
     applyReplaceBtn.addEventListener("click", () => {
@@ -831,6 +849,7 @@
     // 초기화
     videoEl.src = VIDEO_FILES.bride;
     updateUI();
+    loadTicketsFromRepo(false);
     loadPrizesFromRepo(false);
   </script>
 </body>
